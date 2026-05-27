@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG 私有知识库对话机器人</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        .main-content {
+            display: flex;
+            gap: 20px;
+        }
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .chat-area {
+            flex: 1;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+        }
+        .upload-section {
+            margin-bottom: 20px;
+        }
+        .upload-section h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        .file-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            color: #666;
+        }
+        .file-input:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            max-width: 80%;
+        }
+        .message-user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: auto;
+        }
+        .message-assistant {
+            background: #f1f1f1;
+            color: #333;
+            margin-right: auto;
+        }
+        .message-content {
+            font-size: 1em;
+            line-height: 1.5;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .input-area button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        .input-area button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        .upload-status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+        .upload-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .upload-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .source-section {
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3cd;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+        .source-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #856404;
+        }
+        .source-content {
+            color: #856404;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        .info-box {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        .info-box:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 基于 RAG+LangChain 的私有知识库对话机器人</h1>
+            <p>上传文档，让AI为您答疑解惑</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="sidebar">
+                <div id="status" class="status status-error">
+                    ❌ 连接检查中...
+                </div>
+                
+                <div class="upload-section">
+                    <h3>📁 上传文档</h3>
+                    <input type="file" id="fileInput" class="file-input" accept=".pdf,.txt,.md" multiple>
+                    <button class="btn btn-primary" onclick="uploadFiles()">上传并处理文档</button>
+                    <button class="btn btn-secondary" onclick="clearChat()">清空对话历史</button>
+                    <div id="uploadStatus"></div>
+                </div>
+                
+                <div class="info-box">
+                    <strong>支持格式:</strong> PDF、TXT、Markdown
+                </div>
+                <div class="info-box">
+                    <strong>后端服务:</strong> FastAPI
+                </div>
+            </div>
+            
+            <div class="chat-area">
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message message-assistant">
+                        <div class="message-content">您好！请先上传文档，然后我可以根据文档内容为您解答问题。</div>
+                    </div>
+                </div>
+                
+                <div class="input-area">
+                    <input type="text" id="questionInput" placeholder="请输入您的问题..." onkeydown="if(event.keyCode==13) sendQuestion()">
+                    <button onclick="sendQuestion()">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chatHistory = [];
+
+        function checkBackendConnection() {
+            fetch('/health')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'healthy') {
+                        document.getElementById('status').className = 'status status-success';
+                        document.getElementById('status').innerHTML = '✅ 后端服务已连接';
+                    } else {
+                        document.getElementById('status').className = 'status status-error';
+                        document.getElementById('status').innerHTML = '❌ 后端服务未连接';
+                    }
+                })
+                .catch(() => {
+                    document.getElementById('status').className = 'status status-error';
+                    document.getElementById('status').innerHTML = '❌ 后端服务未连接';
+                });
+        }
+
+        function uploadFiles() {
+            const files = document.getElementById('fileInput').files;
+            if (files.length === 0) {
+                alert('请先选择文件');
+                return;
+            }
+
+            const formData = new FormData();
+            for (let i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+            }
+
+            document.getElementById('uploadStatus').innerHTML = '<div class="upload-status">📤 正在上传文档...</div>';
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    document.getElementById('uploadStatus').innerHTML = '<div class="upload-status upload-success">✅ ' + data.message + '</div>';
+                } else {
+                    document.getElementById('uploadStatus').innerHTML = '<div class="upload-status upload-error">❌ 上传失败: ' + (data.error || data.detail || '未知错误') + '</div>';
+                }
+            })
+            .catch(error => {
+                document.getElementById('uploadStatus').innerHTML = '<div class="upload-status upload-error">❌ 上传失败: ' + error.message + '</div>';
+            });
+        }
+
+        function sendQuestion() {
+            const question = document.getElementById('questionInput').value.trim();
+            if (!question) return;
+
+            document.getElementById('questionInput').value = '';
+            addMessage('user', question);
+
+            fetch('/query', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ question: question })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.answer) {
+                    let answerHtml = data.answer;
+                    if (data.sources && data.sources.length > 0) {
+                        answerHtml += '<div class="source-section"><div class="source-title">📖 参考来源:</div><div class="source-content">' + data.sources[0].substring(0, 500) + (data.sources[0].length > 500 ? '...' : '') + '</div></div>';
+                    }
+                    addMessage('assistant', answerHtml);
+                } else {
+                    addMessage('assistant', '❌ 请求失败: ' + (data.error || data.detail || '未知错误'));
+                }
+            })
+            .catch(error => {
+                addMessage('assistant', '❌ 连接失败: ' + error.message);
+            });
+        }
+
+        function addMessage(role, content) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message message-' + role;
+            messageDiv.innerHTML = '<div class="message-content">' + content + '</div>';
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function clearChat() {
+            fetch('/clear_memory', { method: 'POST' })
+            .then(() => {
+                document.getElementById('chatMessages').innerHTML = '<div class="message message-assistant"><div class="message-content">您好！请先上传文档，然后我可以根据文档内容为您解答问题。</div></div>';
+                chatHistory = [];
+            })
+            .catch(error => {
+                alert('清空失败: ' + error.message);
+            });
+        }
+
+        window.onload = function() {
+            checkBackendConnection();
+            setInterval(checkBackendConnection, 5000);
+        };
+    </script>
+</body>
+</html>
